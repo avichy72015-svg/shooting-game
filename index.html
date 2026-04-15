@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<title>משחק ירי למטרה</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: #111;
+        color: white;
+        font-family: Arial;
+    }
+    #score {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        font-size: 24px;
+    }
+    canvas {
+        display: block;
+        margin: auto;
+        background: #222;
+        cursor: crosshair;
+    }
+</style>
+</head>
+<body>
+
+<div id="score">נקודות: 0</div>
+<canvas id="gameCanvas" width="900" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let score = 0;
+
+// רובה (תמונה)
+let gunImg = new Image();
+gunImg.src = "https://m.bbb.org/prod/ProfileImages/1b5cc0df-3182-49b7-98cc-dddd739c8f9c.png";
+
+// מטרה
+let target = {
+    x: 400,
+    y: 200,
+    size: 60,
+    speedX: 3,
+    speedY: 2
+};
+
+// תמונת מטרה
+let targetImg = new Image();
+targetImg.src = "https://m.bbb.org/prod/ProfileImages/1b5cc0df-3182-49b7-98cc-dddd739c8f9c.png";
+
+// יריות
+let bullets = [];
+
+canvas.addEventListener("click", function(e) {
+    let rect = canvas.getBoundingClientRect();
+    let mouseX = e.clientX - rect.left;
+    let mouseY = e.clientY - rect.top;
+
+    // יוצר כדור
+    bullets.push({
+        x: canvas.width / 2,
+        y: canvas.height - 80,
+        dx: (mouseX - canvas.width / 2) / 20,
+        dy: (mouseY - (canvas.height - 80)) / 20
+    });
+});
+
+function moveTarget() {
+    target.x += target.speedX;
+    target.y += target.speedY;
+
+    if (target.x <= 0 || target.x >= canvas.width - target.size) {
+        target.speedX *= -1;
+    }
+    if (target.y <= 0 || target.y >= canvas.height - target.size) {
+        target.speedY *= -1;
+    }
+}
+
+function drawTarget() {
+    if (targetImg.src.includes("????")) {
+        ctx.fillStyle = "red";
+        ctx.fillRect(target.x, target.y, target.size, target.size);
+    } else {
+        ctx.drawImage(targetImg, target.x, target.y, target.size, target.size);
+    }
+}
+
+function drawGun(mouseX) {
+    if (gunImg.src.includes("????")) {
+        ctx.fillStyle = "gray";
+        ctx.fillRect(mouseX - 20, canvas.height - 60, 40, 60);
+    } else {
+        ctx.drawImage(gunImg, mouseX - 40, canvas.height - 80, 80, 80);
+    }
+}
+
+function moveBullets() {
+    bullets.forEach((b, i) => {
+        b.x += b.dx;
+        b.y += b.dy;
+
+        // בדיקת פגיעה
+        if (
+            b.x > target.x &&
+            b.x < target.x + target.size &&
+            b.y > target.y &&
+            b.y < target.y + target.size
+        ) {
+            score++;
+            document.getElementById("score").innerText = "נקודות: " + score;
+
+            // מעביר מטרה
+            target.x = Math.random() * (canvas.width - target.size);
+            target.y = Math.random() * (canvas.height - target.size);
+
+            bullets.splice(i, 1);
+        }
+
+        // מוחק כדור אם יצא מהמסך
+        if (b.x < 0 || b.x > canvas.width || b.y < 0 || b.y > canvas.height) {
+            bullets.splice(i, 1);
+        }
+    });
+}
+
+function drawBullets() {
+    ctx.fillStyle = "yellow";
+    bullets.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
+
+let mouseX = canvas.width / 2;
+
+canvas.addEventListener("mousemove", function(e) {
+    let rect = canvas.getBoundingClientRect();
+    mouseX = e.clientX - rect.left;
+});
+
+function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    moveTarget();
+    moveBullets();
+
+    drawTarget();
+    drawBullets();
+    drawGun(mouseX);
+
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
